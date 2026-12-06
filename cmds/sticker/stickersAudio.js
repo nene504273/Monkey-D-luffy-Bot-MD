@@ -8,7 +8,7 @@ import { prepareWAMessageMedia, proto } from 'baileys'
 // ═══════════════════════════════════════════
 //  CONFIGURACIÓN
 // ═══════════════════════════════════════════
-const TMP_DIR = './tmp' // Carpeta temporal (debe existir)
+const TMP_DIR = './tmp'
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg'
 
 const MAX_AUDIO_SECONDS = 90
@@ -18,7 +18,7 @@ const MAX_WEBP_BYTES = 880 * 1024
 const execFileAsync = promisify(execFile)
 
 // ═══════════════════════════════════════════
-//  PARCHEAR PROTO DE BAILEYS PARA AUDIO EN STICKERS
+//  PARCHEAR PROTO DE BAILEYS
 // ═══════════════════════════════════════════
 function patchProto() {
   const M = proto?.Message
@@ -204,14 +204,11 @@ async function addStickerExif(webpBuffer, packname, author, emojis) {
       if (Buffer.isBuffer(out) && out.length) return out
     }
   } catch {
-    // Fallback si node-webpmux no está disponible
+    // Fallback
   }
   return injectExifRiffFallback(webpBuffer, exifData)
 }
 
-// ═══════════════════════════════════════════
-//  CONVERSIÓN DE VIDEO A WEBP ANIMADO
-// ═══════════════════════════════════════════
 async function videoBufferToAnimatedWebp(buffer) {
   const inPath = tmpFile('as_vid', 'mp4')
   const outPath = tmpFile('as_out', 'webp')
@@ -257,9 +254,6 @@ async function videoBufferToAnimatedWebp(buffer) {
   }
 }
 
-// ═══════════════════════════════════════════
-//  CONVERSIÓN DE IMAGEN A WEBP
-// ═══════════════════════════════════════════
 async function imageBufferToWebp(buffer) {
   try {
     const sharp = (await import('sharp')).default
@@ -296,9 +290,6 @@ async function imageBufferToWebp(buffer) {
   }
 }
 
-// ═══════════════════════════════════════════
-//  CONSTRUIR STICKER
-// ═══════════════════════════════════════════
 async function buildSticker(buffer, kind, packname, author, emojis) {
   let rawWebp = buffer
   if (kind === 'video') {
@@ -311,9 +302,6 @@ async function buildSticker(buffer, kind, packname, author, emojis) {
   return addStickerExif(rawWebp, packname, author, emojis)
 }
 
-// ═══════════════════════════════════════════
-//  AUDIO: PARSEAR DURACIÓN DE FFMPEG
-// ═══════════════════════════════════════════
 function parseFfmpegDuration(stderrText) {
   const matches = [...String(stderrText || '').matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)]
   if (!matches.length) return 0
@@ -331,9 +319,6 @@ function generateWaveform(seedBuf, length = 64) {
   return waveform
 }
 
-// ═══════════════════════════════════════════
-//  CONVERTIR A OGG OPUS (FORMATO DE AUDIO DE WHATSAPP)
-// ═══════════════════════════════════════════
 async function convertToOggOpus(buffer, ext = 'mp3') {
   const inPath = tmpFile('ptt_in', ext)
   const outPath = tmpFile('ptt_out', 'ogg')
@@ -367,9 +352,6 @@ async function convertToOggOpus(buffer, ext = 'mp3') {
   }
 }
 
-// ═══════════════════════════════════════════
-//  CONSTRUIR MENSAJE DE AUDIO
-// ═══════════════════════════════════════════
 async function buildAudioMessageFromBuffer(sock, buffer, ext, fallbackSeconds = 0, targetChat = '') {
   const { oggBuffer, realSeconds } = await convertToOggOpus(buffer, ext)
   const isNewsletter = String(targetChat || '').endsWith('@newsletter')
@@ -393,9 +375,6 @@ async function buildAudioMessageFromBuffer(sock, buffer, ext, fallbackSeconds = 
   return audioMessage
 }
 
-// ═══════════════════════════════════════════
-//  ENVIAR STICKER CON AUDIO
-// ═══════════════════════════════════════════
 async function sendAudioSticker(sock, targetChat, stickerBuffer, isAnimated, audioMsg) {
   const isNewsletter = String(targetChat || '').endsWith('@newsletter')
   const uploadOptions = {
@@ -434,29 +413,46 @@ export default {
   category: 'sticker',
   run: async ({ msg, sock, args }) => {
     const reply = (text) => msg.reply(text)
-    const quoted = msg.quoted ? msg.quoted : msg
+    
+    // Detección robusta del mensaje citado
+    let quoted = msg.quoted
+    if (!quoted) {
+      const contextInfo = msg.message?.extendedTextMessage?.contextInfo
+      if (contextInfo?.quotedMessage) {
+        quoted = {
+          message: contextInfo.quotedMessage,
+          mtype: Object.keys(contextInfo.quotedMessage)[0],
+          download: async () => {
+            const type = Object.keys(contextInfo.quotedMessage)[0]
+            const content = contextInfo.quotedMessage[type]
+            return await sock.downloadMediaMessage({ message: contextInfo.quotedMessage })
+          },
+          seconds: content?.seconds || 0,
+          mimetype: content?.mimetype || ''
+        }
+      }
+    }
+    
+    if (!quoted) quoted = msg
+
+    const mtype = quoted.mtype || ''
+    const validTypes = ['videoMessage', 'audioMessage', 'imageMessage', 'stickerMessage']
+    
+    if (!validTypes.includes(mtype)) {
+      return reply(
+        '《✧》 Responde a un *video, audio, imagen o sticker* para crear un sticker con sonido.\n\n' +
+        `_Los videos se limitan a ${MAX_WEBP_SECONDS} segundos._`
+      )
+    }
+
+    reply('《⏳》 Procesando sticker con audio...')
 
     try {
-      const mtype = quoted.mtype || ''
-
-      // Verificar que sea un mensaje multimedia válido
-      const validTypes = ['videoMessage', 'audioMessage', 'imageMessage', 'stickerMessage']
-      if (!validTypes.includes(mtype)) {
-        return reply(
-          '《✧》 Responde a un *video, audio, imagen o sticker* para crear un sticker con sonido.\n\n' +
-          `_Los videos se limitan a ${MAX_WEBP_SECONDS} segundos._`
-        )
-      }
-
-      reply('《⏳》 Procesando sticker con audio...')
-
-      // Descargar el archivo
       const buffer = await quoted.download()
       if (!buffer || buffer.length === 0) {
         return reply('《✧》 No se pudo descargar el archivo. Intenta de nuevo.')
       }
 
-      // Determinar el tipo de contenido
       let kind = 'image'
       let ext = 'jpg'
       let fallbackSeconds = 5
@@ -466,7 +462,7 @@ export default {
         ext = 'mp4'
         fallbackSeconds = quoted.seconds || MAX_WEBP_SECONDS
       } else if (mtype === 'audioMessage') {
-        kind = 'video' // Se trata como video para poder adjuntar el audio
+        kind = 'video'
         ext = quoted.mimetype?.includes('ogg') ? 'ogg' : 'mp3'
         fallbackSeconds = quoted.seconds || 10
       } else if (mtype === 'stickerMessage') {
@@ -474,22 +470,18 @@ export default {
         ext = 'webp'
       }
 
-      // Personalización del pack
       const packname = args.join(' ') || 'Sticker Audio'
       const author = 'Bot'
       const emojis = ['🔊']
 
-      // Construir el sticker webp
       const stickerBuffer = await buildSticker(buffer, kind, packname, author, emojis)
 
       if (!stickerBuffer || stickerBuffer.length === 0) {
         return reply('《✧》 Error al generar el sticker webp.')
       }
 
-      // Verificar si es animado
       const isAnimated = kind === 'video' || (kind === 'sticker' && isAnimatedWebp(buffer))
 
-      // Construir el audio embebido si aplica
       let audioMsg = null
       if (kind === 'video' || mtype === 'audioMessage') {
         try {
@@ -502,11 +494,9 @@ export default {
           )
         } catch (audioErr) {
           console.warn('No se pudo construir el audio:', audioErr.message)
-          // Si falla el audio, continuamos con sticker normal
         }
       }
 
-      // Enviar el sticker (con audio si se pudo construir)
       const result = await sendAudioSticker(
         sock,
         msg.chat,
@@ -516,11 +506,8 @@ export default {
       )
 
       if (result?.status === 'error') {
-        return reply(
-          `《✧》 WhatsApp rechazó el sticker.\n_Código: ${result.code || 'desconocido'}_`
-        )
+        return reply(`《✧》 WhatsApp rechazó el sticker.\n_Código: ${result.code || 'desconocido'}_`)
       }
-
     } catch (e) {
       console.error('Error en s2:', e)
       reply(`《✧》 Ocurrió un error: ${e.message}`)
