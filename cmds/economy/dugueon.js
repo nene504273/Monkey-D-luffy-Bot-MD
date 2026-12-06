@@ -1,28 +1,41 @@
 import db from "#db"
+
 export default {
   command: ['dungeon', 'mazmorra'],
   category: 'rpg',
-    run: async ({ msg, sock, args, command, text, usedPrefix: prefix }) => {
+  run: async ({ msg, sock, args, command, text, usedPrefix: prefix }) => {
     const chat = await db.getChat(msg.chat)
     const user = await db.getChatUser(msg.chat, msg.sender)
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net'
     const botSettings = await db.getSettings(botId)
-    const currency = botSettings.currency
-    if (chat.adminonly || !chat.rpg)
+    const currency = botSettings.currency || '¥'
+    
+    // 🛡️ Protección: Asegurar que los valores sean números para evitar errores de NaN o undefined
+    user.coins = Number(user.coins) || 0
+    user.bank = Number(user.bank) || 0
+
+    if (chat.adminonly || !chat.rpg) {
       return msg.reply(mess.comandooff)    
-      if (Date.now() < user.lastdungeon) {
+    }
+    
+    if (Date.now() < user.lastdungeon) {
       const restante = user.lastdungeon - Date.now()
       return msg.reply(`✎ Debes esperar *${msToTime(restante)}* antes de volver a la mazmorra.`)
-      }           
+    }           
+      
     const rand = Math.random()
     let cantidad = 0
     let salud = Math.floor(Math.random() * (15 - 1 + 1)) + 1
     let message
+
     if (rand < 0.4) {
+      // ✅ ÉXITO
       cantidad = Math.floor(Math.random() * (15000 - 12000 + 1)) + 12000
       user.coins += cantidad
 
-   await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coin)
+      // 🔧 CORREGIDO: Era 'user.coin', ahora es 'user.coins'
+      await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
+      
       const successMessages = [
         `Derrotaste al guardián de las ruinas y reclamaste el tesoro antiguo, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Descifraste los símbolos rúnicos y obtuviste recompensas ocultas, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -36,29 +49,34 @@ export default {
         `Purificas el altar corrompido y recibes una bendición ancestral, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`
       ]
       message = pickRandom(successMessages)
+      
     } else if (rand < 0.7) {
+      // ❌ FRACASO (Pérdida de dinero)
       cantidad = Math.floor(Math.random() * (9000 - 7500 + 1)) + 7500
       const total = user.coins + user.bank
+      
       if (total >= cantidad) {
         if (user.coins >= cantidad) {
           user.coins -= cantidad
-   await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
+          await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
         } else {
           const restante = cantidad - user.coins
           user.coins = 0
           user.bank -= restante
 
-   await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
-   await db.updateChatUser(msg.chat, msg.sender, 'bank', user.bank)
+          await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
+          await db.updateChatUser(msg.chat, msg.sender, 'bank', user.bank)
         }
       } else {
+        // Si no tiene suficiente ni sumando el banco, pierde todo lo que tiene
         cantidad = total
         user.coins = 0
         user.bank = 0
 
-   await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
-   await db.updateChatUser(msg.chat, msg.sender, 'bank', user.bank)
+        await db.updateChatUser(msg.chat, msg.sender, 'coins', user.coins)
+        await db.updateChatUser(msg.chat, msg.sender, 'bank', user.bank)
       }
+      
       const failMessages = [
         `Un espectro maldito te drena energía antes de que puedas escapar, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Un basilisco te sorprende en la cámara oculta, huyes herido, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -69,7 +87,9 @@ export default {
         `El demonio de las sombras te derrota y escapas con pérdidas, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`
       ]
       message = pickRandom(failMessages)
+      
     } else {
+      // ⚪ NEUTRAL
       const neutralMessages = [
         `Activaste una trampa, pero logras evitar el daño y aprendes algo nuevo.`,
         `La sala cambia de forma y pierdes tiempo explorando en círculos.`,
@@ -79,9 +99,10 @@ export default {
       ]
       message = pickRandom(neutralMessages)
     }
+    
     user.lastdungeon = Date.now() + 17 * 60 * 1000
-
-   await db.updateChatUser(msg.chat, msg.sender, 'lastdungeon', user.lastdungeon)
+    await db.updateChatUser(msg.chat, msg.sender, 'lastdungeon', user.lastdungeon)
+    
     await sock.sendMessage(msg.chat, { text: `「✿」 ${message}` }, { quoted: msg })
   },
 }
