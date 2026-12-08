@@ -17,8 +17,7 @@ const MAX_WEBP_SECONDS = 10
 const MAX_WEBP_BYTES = 880 * 1024
 
 /* ============================================================
-   1) PARCHEO PROTOBUF (LA PIEZA QUE HACÍA FALTA PARA EL AUDIO)
-   Sin esto, WhatsApp recibe el sticker PERO mudo.
+   1) PARCHEO PROTOBUF (hace que el audio se incruste en el sticker)
    ============================================================ */
 function patchProto() {
   const M = proto?.Message
@@ -112,7 +111,6 @@ function generateWaveform(seedBuf, length = 64) {
   return wf
 }
 
-// EXIF sin depender de node-webpmux (fallback manual RIFF)
 function buildExifPayload(packname, author, emojis = ['🔊']) {
   const json = {
     'sticker-pack-id': 'com.bot.audiosticker',
@@ -187,8 +185,10 @@ async function addExif(webpBuffer, packname, author) {
 }
 
 /* ============================================================
-   3) VIDEO -> WEBP ANIMADO (CENTRADO + COMPLETO, como ya te gusta)
-   Empieza en 15fps/q50 (calidad alta) y baja solo si pesa > 880KB
+   3) VIDEO -> WEBP ANIMADO  (MODO COVER: se ve GRANDE y lleno)
+   >>> FIX DE TAMAÑO AQUÍ <<<
+   increase = agranda hasta cubrir 512x512
+   crop     = recorta el sobrante desde el centro
    ============================================================ */
 async function videoToWebp(buffer) {
   const inPath = tmpFile('av_in', 'mp4')
@@ -196,7 +196,7 @@ async function videoToWebp(buffer) {
   const attempt = async (fps, q) => {
     await execFileAsync(FFMPEG, [
       '-y', '-i', inPath, '-t', String(MAX_WEBP_SECONDS),
-      '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+      '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1,format=rgba`,
       '-c:v', 'libwebp', '-lossless', '0', '-compression_level', '6',
       '-q:v', String(q), '-loop', '0', '-preset', 'picture', '-an', '-vsync', '0',
       outPath,
@@ -205,7 +205,7 @@ async function videoToWebp(buffer) {
   }
   try {
     await fs.writeFile(inPath, buffer)
-    const profiles = [[15, 50], [10, 50], [8, 36], [6, 24], [5, 16]]
+    const profiles = [[15, 60], [12, 50], [10, 40], [8, 30], [6, 20]]
     let webp = null
     for (const [fps, q] of profiles) {
       webp = await attempt(fps, q)
@@ -263,7 +263,7 @@ async function sendAudioSticker(sock, chat, stickerBuf, audioBuf, audioSeconds) 
     { sticker: stickerBuf, isAnimated: true }, upload
   )
   prepared.stickerMessage.isAnimated = true
-  prepared.stickerMessage.audioMessage = audioMessage // <-- gracias al patch, esto SÍ se serializa
+  prepared.stickerMessage.audioMessage = audioMessage
 
   const payload = {
     __proto__: prepared,
@@ -299,14 +299,14 @@ export default {
       cleanup.push(inPath)
       await fs.writeFile(inPath, stream)
 
-      // Video -> WebP (completo/centrado)
+      // Video -> WebP (GRANDE / cover)
       const rawWebp = await videoToWebp(stream)
       const stickerBuf = await addExif(rawWebp, 'Sticker Audio', '10s')
 
       // Audio del mismo video
       const { ogg, seconds } = await extractAudio(stream)
 
-      // Enviar fundidos
+      // Enviar fundidos (sticker + audio)
       await sendAudioSticker(sock, msg.chat, stickerBuf, ogg, seconds)
 
       await reply('《✅》 ¡Sticker con audio listo! Tócalo para escuchar.')
