@@ -80,6 +80,8 @@ export default {
 
     try {
       let estado = 'Libre'
+      let valorDisplay = 'GRATIS' // Valor siempre gratis
+      
       if (poseedor) {
         const userData = await db.getUser(poseedor.user_id)
         estado = `Reclamado por ${userData.name || 'Alguien'}`
@@ -90,37 +92,36 @@ export default {
 
       await db.updateChatUser(chatId, userId, 'rwCooldown', now + 15 * 60000)
 
-      const valorPersonaje =
-        typeof personaje.value === 'number' ? personaje.value.toLocaleString() : '0'
       const mensaje = `➩ Nombre › *${personaje.name || 'Desconocido'}*
 
 ੈ⚥‧₊˚ Género › *${personaje.gender || 'Desconocido'}*
-ੈ⛁‧₊˚ Valor › *${valorPersonaje}*
+ੈ⛁‧₊˚ Valor › *${valorDisplay}*
 ੈ❖‧₊˚ Estado › *${estado}*
 ੈ❀︎‧₊˚ Fuente › *${personaje.source || 'Desconocido'}*
 
+💡 *¡Este personaje es GRATIS!* Puedes reclamarlo si está libre.
 ${dev}`
 
-const imagen = await obtenerImagen(personaje.keyword, personaje.name);
+      const imagen = await obtenerImagen(personaje.keyword, personaje.name);
 
-if (!imagen) {
-  return msg.reply(`✎ No se pudo obtener una imagen para *${personaje.name}*.`);
-}
+      if (!imagen) {
+        return msg.reply(`✎ No se pudo obtener una imagen para *${personaje.name}*.`);
+      }
 
-const payload = {
-  image: imagen,
-  caption: mensaje,
-  mimetype: 'image/jpeg'
-};
+      const payload = {
+        image: imagen,
+        caption: mensaje,
+        mimetype: 'image/jpeg'
+      };
 
-const sent = await sock.sendMessage(chatId, payload, { quoted: msg });
+      const sent = await sock.sendMessage(chatId, payload, { quoted: msg });
 
       if (!poseedor) {
         const idUnico = uuidv4().slice(0, 8)
         const nuevoReservado = {
           id: idUnico,
           name: personaje.name,
-          value: personaje.value || 0,
+          value: 0, // Valor 0 porque es gratis
           gender: personaje.gender,
           source: personaje.source,
           keyword: personaje.keyword,
