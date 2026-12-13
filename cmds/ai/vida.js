@@ -1,11 +1,15 @@
 import fs from "fs"
+import path from "path"
 import fetch from "node-fetch"
 
 // ==================== CONFIG ====================
 const API_URL = "https://api.alyacore.xyz/ai/chatgpt"
 const API_KEY = "LUFFY-FIX67"
 const STATE_FILE = "./vida-state.json"
+const LOCK_DIR = "./vida-locks"          // <-- candado en DISCO (a prueba de instancias y recargas)
 const PREFIJOS = ["#", "/", ".", "!"]
+
+try { fs.mkdirSync(LOCK_DIR, { recursive: true }) } catch {}
 
 const PROMPT_PERSONALIDAD = `Eres una persona real de 24 años en 2026, con humor negro, sarcasmo y cero paciencia. NUNCA digas que eres una IA. 
 REGLA ESTRICTA: RESPONDE ÚNICAMENTE EN ESPAÑOL. Si el usuario habla en otro idioma, ignóralo y responde en español con sarcasmo. 
@@ -20,28 +24,40 @@ function saveState(s) {
 }
 function estaActiva(jid) { return loadState()[jid] === true }
 
-// ==================== ANTI-SPAM A PRUEBA DE RECARGAS ====================
-// El estado vive en globalThis => sobrevive al hot-reload del plugin.
-// Así, aunque queden listeners zombis, TODOS comparten el mismo candado de msgId.
-const G = (globalThis.__vida ||= {
-  processed: new Set(),   // IDs de mensajes del USUARIO ya respondidos
-  handler: null,          // referencia del listener activo (para borrar zombis)
-  sock: null              // sock donde se enganchó el listener activo
-})
-
-function yaRespondido(msgId) {
-  if (G.processed.has(msgId)) return true
-  G.processed.add(msgId)
-  // poda para no llenar RAM
-  if (G.processed.size > 1000) {
-    const it = G.processed.values()
-    for (let i = 0; i < 400 && !it.done; i++) {
-      const v = it.next().value
-      if (v !== undefined) G.processed.delete(v)
-    }
-  }
-  return false
+// ==================== ANTI-SPAM ATÓMICO EN DISCO ====================
+// claimMessage crea un archivo EXCLUSIVO por msgId (flag "wx").
+// A nivel de sistema operativo, solo UN proceso puede ganarlo.
+// Los demás reciben EEXIST y callan. Funciona entre procesos de la misma máquina
+// y sobrevive a recargas del módulo (porque vive en el disco, no en la RAM).
+function sanitize(id) {
+  return String(id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)
 }
+function claimMessage(msgId) {
+  const safe = sanitize(msgId)
+  if (!safe) return false
+  const file = path.join(LOCK_DIR, safe)
+  try {
+    fs.writeFileSync(file, String(Date.now()), { flag: "wx" }) // "wx" = crear solo si NO existe
+    return true
+  } catch (e) {
+    if (e.code === "EEXIST") return false   // otro proceso/instancia ya lo tomó -> spam, callar
+    console.error("[vida-lock]", e)
+    return false                             // si el disco falla, preferimos NO duplicar
+  }
+}
+// Limpieza de locks viejos para no llenar el disco
+setInterval(() => {
+  try {
+    const ahora = Date.now()
+    for (const f of fs.readdirSync(LOCK_DIR)) {
+      const p = path.join(LOCK_DIR, f)
+      try {
+        const st = fs.statSync(p)
+        if (ahora - st.mtimeMs > 120000) fs.unlinkSync(p) // >2 min -> borrar
+      } catch {}
+    }
+  } catch {}
+}, 60000)
 
 // ==================== DETECTOR DE EMOJIS ====================
 function esSoloEmoji(texto) {
@@ -109,17 +125,18 @@ async function responderComoPersona(texto) {
   }
 }
 
-// ==================== LISTENER (SIN ZOMBIS) ====================
+// ==================== LISTENER (sin zombis + candado en disco) ====================
+const G = (globalThis.__vida ||= { handler: null, sock: null })
+
 function attachListener(sock) {
   if (!sock?.ev) return
 
-  // 1) Borrar el listener zombi de recargas anteriores (clave anti-spam)
+  // Defensa extra: quitar el listener zombi de recargas anteriores (misma máquina)
   if (G.handler) {
     try { (G.sock || sock).ev.off("messages.upsert", G.handler) } catch {}
     try { sock.ev.off("messages.upsert", G.handler) } catch {}
   }
 
-  // 2) Definir el handler REAL
   const handler = async (update) => {
     try {
       if (update.type !== "notify") return
@@ -128,10 +145,6 @@ function attachListener(sock) {
 
       const jid = m.key.remoteJid
       if (!estaActiva(jid)) return
-
-      // 🛑 CANDADO POR ID: si este mensaje YA se respondió, callar.
-      // Esto mata el spam 1->N aunque quedaran listeners duplicados.
-      if (yaRespondido(m.key.id)) return
 
       const texto =
         m.message?.conversation ||
@@ -142,16 +155,17 @@ function attachListener(sock) {
       if (!texto) return
       if (PREFIJOS.some((p) => texto.startsWith(p))) return
 
+      // 🛑 CANDADO EN DISCO: si este msgId ya lo tomó alguien (otra instancia/recarga), CALLAR.
+      if (!claimMessage(m.key.id)) return
+
       if (esSoloEmoji(texto)) {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
         return
       }
-
       if (Math.random() < 0.15) {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
         return
       }
-
       const respuesta = await responderComoPersona(texto)
       if (respuesta) {
         await sock.sendMessage(jid, { text: respuesta }, { quoted: m })
@@ -163,11 +177,10 @@ function attachListener(sock) {
     }
   }
 
-  // 3) Guardar referencia y enganchar UNA sola vez
   G.handler = handler
   G.sock = sock
   sock.ev.on("messages.upsert", handler)
-  console.log("✅ [vida] Listener enganchado (zombis limpiados)")
+  console.log("✅ [vida] Listener enganchado + candado en disco activo")
 }
 
 // ==================== COMANDOS ====================
