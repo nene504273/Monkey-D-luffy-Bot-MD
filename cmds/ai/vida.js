@@ -20,36 +20,66 @@ function saveState(s) {
 }
 function estaActiva(jid) { return loadState()[jid] === true }
 
-// ==================== SISTEMA ANTI-SPAM (COOLDOWN) ====================
-// Guarda el tiempo de la última respuesta por chat
-const cooldowns = new Map()
-// Guarda los IDs de mensajes ya procesados
-const processedMessages = new Set()
+// ==================== SISTEMA ANTI-SPAM MEJORADO ====================
+const cooldowns = new Map()        // Tiempo de la última respuesta del bot
+const processedMessages = new Set() // IDs de mensajes ya vistos
+const lastMsgTime = new Map()      // Hora del último mensaje recibido del usuario
+const lastMsgContent = new Map()   // Contenido del último mensaje del usuario
 
-function esSpam(jid, msgId) {
+// Limpieza automática de memoria cada minuto
+setInterval(() => {
   const ahora = Date.now()
-  
-  // 1. Si el mensaje ya fue procesado, ignorar
-  if (processedMessages.has(msgId)) return true
-  processedMessages.add(msgId)
-  
-  // Limpiar caché de mensajes
+  // Limpiar procesados viejos
   if (processedMessages.size > 500) {
     const first = processedMessages.values().next().value
     processedMessages.delete(first)
   }
+  // Limpiar cooldowns viejos (>10s sin actividad)
+  for (const [jid, time] of cooldowns.entries()) {
+    if (ahora - time > 10000) {
+      cooldowns.delete(jid)
+      lastMsgTime.delete(jid)
+      lastMsgContent.delete(jid)
+    }
+  }
+}, 60000)
 
-  // 2. Cooldown: Si el bot respondió en este chat hace menos de 4 segundos, ignorar
-  if (cooldowns.has(jid) && (ahora - cooldowns.get(jid) < 4000)) {
+function esSpam(jid, msgId, texto) {
+  const ahora = Date.now()
+
+  // 1. Si el ID del mensaje ya fue procesado -> SPAM
+  if (processedMessages.has(msgId)) return true
+  
+  // 2. Anti-Flood Rápido: Si el usuario envía otro mensaje en menos de 0.8 segundos
+  if (lastMsgTime.has(jid)) {
+    if (ahora - lastMsgTime.get(jid) < 800) {
+      processedMessages.add(msgId) // Marcamos como visto para no procesarlo luego
+      return true
+    }
+  }
+
+  // 3. Cooldown del Bot: Si el bot respondió hace menos de 3 segundos en este chat
+  if (cooldowns.has(jid) && (ahora - cooldowns.get(jid) < 3000)) {
+    processedMessages.add(msgId)
     return true
   }
+
+  // 4. Mensaje Repetido Idéntico: Si envió exactamente lo mismo que el anterior
+  if (lastMsgContent.has(jid) && lastMsgContent.get(jid) === texto) {
+    processedMessages.add(msgId)
+    return true
+  }
+
+  // Si pasa todos los filtros, actualizamos registros y permitimos el mensaje
+  processedMessages.add(msgId)
+  lastMsgTime.set(jid, ahora)
+  lastMsgContent.set(jid, texto)
+  cooldowns.set(jid, ahora) // Iniciamos cooldown para la próxima respuesta
   
-  cooldowns.set(jid, ahora)
   return false
 }
 
 // ==================== DETECTOR DE EMOJIS ====================
-// Si el mensaje es solo emojis, no llamamos a la API para evitar que responda en inglés
 function esSoloEmoji(texto) {
   return /^[\p{Emoji}\s]+$/u.test(texto)
 }
@@ -135,7 +165,6 @@ function attachListener(sock) {
 
   sock.ev.on("messages.upsert", async (update) => {
     try {
-      // Solo leer mensajes nuevos, no el historial al arrancar
       if (update.type !== "notify") return
 
       const m = update.messages?.[0]
@@ -144,19 +173,22 @@ function attachListener(sock) {
       const jid = m.key.remoteJid
       if (!estaActiva(jid)) return
 
-      // 🛑 ANTI-SPAM: Si es spam o llegó muy rápido, ignorar.
-      if (esSpam(jid, m.key.id)) return
-
       const texto =
         m.message?.conversation ||
         m.message?.extendedTextMessage?.text ||
         m.message?.imageMessage?.caption ||
         m.message?.videoMessage?.caption ||
         ""
+      
       if (!texto) return
       if (PREFIJOS.some((p) => texto.startsWith(p))) return
 
-      // 🛑 ANTI-INGLÉS: Si es solo un emoji, no llamamos a la API
+      // 🛑 ANTI-SPAM CHECK (Ahora incluye repetidos, flood y cooldown)
+      if (esSpam(jid, m.key.id, texto)) {
+        return // Silencioso: ignora el spam sin responder nada
+      }
+
+      // 🛑 ANTI-INGLÉS/EMOJI: Si es solo un emoji, respuesta random corta
       if (esSoloEmoji(texto)) {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
         return
@@ -168,7 +200,7 @@ function attachListener(sock) {
         return
       }
 
-      // 85% restante: responde con IA (Forzada a español y humor negro)
+      // 85% restante: responde con IA
       const respuesta = await responderComoPersona(texto)
       if (respuesta) {
         await sock.sendMessage(jid, { text: respuesta }, { quoted: m })
