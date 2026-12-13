@@ -20,52 +20,28 @@ function saveState(s) {
 }
 function estaActiva(jid) { return loadState()[jid] === true }
 
-// ==================== SISTEMA ANTI-SPAM DEFINITIVO ====================
-const messageHistory = new Map() // jid -> { lastMessage: string, timestamp: number, count: number }
-const cooldowns = new Map() // Para evitar respuestas muy seguidas incluso con mensajes diferentes
+// ==================== ANTI-SPAM A PRUEBA DE RECARGAS ====================
+// El estado vive en globalThis => sobrevive al hot-reload del plugin.
+// Así, aunque queden listeners zombis, TODOS comparten el mismo candado de msgId.
+const G = (globalThis.__vida ||= {
+  processed: new Set(),   // IDs de mensajes del USUARIO ya respondidos
+  handler: null,          // referencia del listener activo (para borrar zombis)
+  sock: null              // sock donde se enganchó el listener activo
+})
 
-function shouldIgnoreMessage(jid, text) {
-  const now = Date.now()
-  const history = messageHistory.get(jid) || { lastMessage: '', timestamp: 0, count: 0 }
-  
-  // Si es el mismo mensaje que el anterior y pasó menos de 2 segundos
-  if (history.lastMessage === text && (now - history.timestamp) < 2000) {
-    history.count++
-    messageHistory.set(jid, history)
-    
-    // Ignorar después del primer mensaje repetido
-    if (history.count >= 1) return true
-  } else {
-    // Resetear contador si es mensaje diferente
-    messageHistory.set(jid, { lastMessage: text, timestamp: now, count: 0 })
+function yaRespondido(msgId) {
+  if (G.processed.has(msgId)) return true
+  G.processed.add(msgId)
+  // poda para no llenar RAM
+  if (G.processed.size > 1000) {
+    const it = G.processed.values()
+    for (let i = 0; i < 400 && !it.done; i++) {
+      const v = it.next().value
+      if (v !== undefined) G.processed.delete(v)
+    }
   }
-  
-  // Cooldown adicional: si el bot respondió hace menos de 3 segundos en este chat
-  if (cooldowns.has(jid) && (now - cooldowns.get(jid) < 3000)) {
-    return true
-  }
-  
   return false
 }
-
-function setCooldown(jid) {
-  cooldowns.set(jid, Date.now())
-}
-
-// Limpieza automática cada 30 segundos
-setInterval(() => {
-  const now = Date.now()
-  for (const [jid, data] of messageHistory.entries()) {
-    if (now - data.timestamp > 30000) {
-      messageHistory.delete(jid)
-    }
-  }
-  for (const [jid, time] of cooldowns.entries()) {
-    if (now - time > 10000) {
-      cooldowns.delete(jid)
-    }
-  }
-}, 30000)
 
 // ==================== DETECTOR DE EMOJIS ====================
 function esSoloEmoji(texto) {
@@ -106,13 +82,11 @@ const FIRMAS_CONSEJO = [
   "esto no reemplaza terapia, obvio. En 2026 nada lo hace.",
   "firmado: alguien que te entiende más que tu propio feed."
 ]
-
 const REACCIONES_RANDOM = [
   "JAJAJA qué", "???", "no entendí ni mergas", "y eso?", "ta bien",
   "me importa un carajo pero sigue", "no", "sí", "x2", ". _ .",
   "me vale", "👀", "💀", "🗿", "ya cállate", "no estés chingando"
 ]
-
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
 // ==================== LLAMADA A LA API ====================
@@ -120,20 +94,12 @@ async function responderComoPersona(texto) {
   try {
     const prompt = `${PROMPT_PERSONALIDAD}\n\nUsuario: "${texto}"\nResponde en español con humor negro:`
     const url = `${API_URL}?text=${encodeURIComponent(prompt)}&key=${API_KEY}`
-    
     const res = await fetch(url).then((r) => r.json())
-    
     if (res?.status && res?.result) {
       let respuesta = res.result.trim()
-      
-      // Filtro anti-inglés de emergencia
       const palabrasIngles = ["hey", "what", "here", "talk", "sorry", "did you mean", "i'm", "you want", "are you"]
       const esIngles = palabrasIngles.some(p => respuesta.toLowerCase().includes(p))
-      
-      if (esIngles) {
-         return "No te entendí ni mergas, háblame en español.";
-      }
-      
+      if (esIngles) return "No te entendí ni mergas, háblame en español."
       return respuesta
     }
     return null
@@ -143,23 +109,29 @@ async function responderComoPersona(texto) {
   }
 }
 
-// ==================== LISTENER AUTO ====================
-const attachedSocks = new WeakSet()
-
+// ==================== LISTENER (SIN ZOMBIS) ====================
 function attachListener(sock) {
-  if (!sock?.ev || attachedSocks.has(sock)) return
-  attachedSocks.add(sock)
-  console.log("✅ [vida] Listener enganchado al socket")
+  if (!sock?.ev) return
 
-  sock.ev.on("messages.upsert", async (update) => {
+  // 1) Borrar el listener zombi de recargas anteriores (clave anti-spam)
+  if (G.handler) {
+    try { (G.sock || sock).ev.off("messages.upsert", G.handler) } catch {}
+    try { sock.ev.off("messages.upsert", G.handler) } catch {}
+  }
+
+  // 2) Definir el handler REAL
+  const handler = async (update) => {
     try {
       if (update.type !== "notify") return
-
       const m = update.messages?.[0]
       if (!m?.message || m.key.fromMe) return
 
       const jid = m.key.remoteJid
       if (!estaActiva(jid)) return
+
+      // 🛑 CANDADO POR ID: si este mensaje YA se respondió, callar.
+      // Esto mata el spam 1->N aunque quedaran listeners duplicados.
+      if (yaRespondido(m.key.id)) return
 
       const texto =
         m.message?.conversation ||
@@ -167,75 +139,64 @@ function attachListener(sock) {
         m.message?.imageMessage?.caption ||
         m.message?.videoMessage?.caption ||
         ""
-      
       if (!texto) return
       if (PREFIJOS.some((p) => texto.startsWith(p))) return
 
-      // 🛑 ANTI-SPAM DEFINITIVO
-      if (shouldIgnoreMessage(jid, texto)) {
-        return // Ignora completamente mensajes repetidos
-      }
-
-      // 🛑 ANTI-INGLÉS/EMOJI: Si es solo un emoji, respuesta random corta
       if (esSoloEmoji(texto)) {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
-        setCooldown(jid)
         return
       }
 
-      // 15% de las veces responde random para parecer humano
       if (Math.random() < 0.15) {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
-        setCooldown(jid)
         return
       }
 
-      // 85% restante: responde con IA
       const respuesta = await responderComoPersona(texto)
       if (respuesta) {
         await sock.sendMessage(jid, { text: respuesta }, { quoted: m })
-        setCooldown(jid)
       } else {
         await sock.sendMessage(jid, { text: pick(REACCIONES_RANDOM) }, { quoted: m })
-        setCooldown(jid)
       }
     } catch (e) {
       console.error("[vida-listener]", e)
     }
-  })
+  }
+
+  // 3) Guardar referencia y enganchar UNA sola vez
+  G.handler = handler
+  G.sock = sock
+  sock.ev.on("messages.upsert", handler)
+  console.log("✅ [vida] Listener enganchado (zombis limpiados)")
 }
 
 // ==================== COMANDOS ====================
 async function cmdRoast({ msg, sock }) {
   const raw = msg.msg?.message || msg.message || {}
   const ctx = raw.extendedTextMessage?.contextInfo || raw.imageMessage?.contextInfo || raw.videoMessage?.contextInfo || raw.audioMessage?.contextInfo
-
   const mencionado = ctx?.mentionedJid?.[0]
   const target = mencionado || msg.sender
   const numero = target.split("@")[0]
   const esPropio = !mencionado
-
   const roast = pick(ROASTS)
   const firma = pick(FIRMAS_ROAST)
-
   if (esPropio) {
     return sock.sendMessage(msg.chat, {
       text: `《✧》 @${numero} te vas a auto-roastear porque nadie te mencionó, eso ya es triste.\n\n> _✐ ${roast}_\n> _${firma}_`,
       mentions: [target]
     }, { quoted: msg.msg || msg.message || msg })
   }
-
-  await sock.sendMessage(msg.chat, { 
-    text: `《✧》 @${numero} ${roast}\n\n> _${firma}_`, 
-    mentions: [target] 
+  await sock.sendMessage(msg.chat, {
+    text: `《✧》 @${numero} ${roast}\n\n> _${firma}_`,
+    mentions: [target]
   }, { quoted: msg.msg || msg.message || msg })
 }
 
 async function cmdConsejo({ msg, sock }) {
   const consejo = pick(CONSEJOS)
   const firma = pick(FIRMAS_CONSEJO)
-  await sock.sendMessage(msg.chat, { 
-    text: `《✧》 *Consejo 2026:*\n\n> _${consejo}_\n\n> _—— ${firma}_` 
+  await sock.sendMessage(msg.chat, {
+    text: `《✧》 *Consejo 2026:*\n\n> _${consejo}_\n\n> _—— ${firma}_`
   }, { quoted: msg.msg || msg.message || msg })
 }
 
@@ -243,7 +204,6 @@ async function cmdIA({ msg, args }) {
   const jid = msg.chat
   const accion = (args[0] || "").toLowerCase()
   const state = loadState()
-
   if (accion === "on") {
     state[jid] = true
     saveState(state)
@@ -264,11 +224,9 @@ export default {
   category: "fun",
   run: async ({ msg, sock, args }) => {
     attachListener(sock)
-
     const texto = msg.text || ""
     const sinPrefijo = texto.replace(/^[#\/\.!]+/, "").trim()
     const cmdUsado = (sinPrefijo.split(/\s+/)[0] || "").toLowerCase()
-
     if (["vida", "ia", "ai"].includes(cmdUsado)) return cmdIA({ msg, args, sock })
     if (["roast", "bardo", "insulto"].includes(cmdUsado)) return cmdRoast({ msg, sock })
     if (["consejo", "sabiduria"].includes(cmdUsado)) return cmdConsejo({ msg, sock })
