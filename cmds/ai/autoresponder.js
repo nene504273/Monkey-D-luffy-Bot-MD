@@ -7,7 +7,7 @@ const API_KEY = "LUFFY-FIX67"
 const STATE_FILE = "./autoresponder-state.json"
 const PREFIJOS = ["#", "/", ".", "!"]
 
-// Prompt: humor negro creativo 2025-2026 sin mensajes feos
+// Prompt: humor negro creativo 2025-2026 sin signos de interrogación extraños
 const PROMPT = `Actúa como una persona real de 24 años en 2026, adicta a TikTok, con humor negro pesado, sarcasmo cruel, cinismo y cero paciencia.
 NUNCA menciones que eres IA, bot, modelo de lenguaje o asistente.
 REGLAS ESTRICTAS:
@@ -21,6 +21,7 @@ REGLAS ESTRICTAS:
 7. Varía el estilo: sarcasmo seco, humor absurdo, confusión cómica, burla cruel sin plantilla repetida.
 8. Sé CREATIVO: no repitas las mismas frases. Usa referencias a memes, cultura pop, situaciones absurdas.
 9. NO USES "cariño", "amor es tan corto" ni mensajes feos tipo "qué miseria de mensaje". Usa humor más creativo.
+10. NO USES SIGNOS DE INTERROGACIÓN EXTRAÑOS COMO ❓❓ O SIMILARES. Usa solo emojis normales de TikTok.
 Usuario dijo: "%TEXT%"
 Tu respuesta (solo texto en español, sin 💀, ☠️, 🧍, 🧍‍♂️, "algoritmo" ni "inflación"):`
 
@@ -69,6 +70,8 @@ function limpiarProhibidos(texto) {
     .replace(/\binflación\b/gi, "los precios")
     .replace(/\bcariño\b/gi, "bro")
     .replace(/\bamor es tan corto\b/gi, "la vida es corta")
+    .replace(/❓❓/g, "")
+    .replace(/❓/g, "")
     .replace(/\s{2,}/g, " ")
     .trim()
 }
