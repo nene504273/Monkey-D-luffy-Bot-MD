@@ -7,21 +7,20 @@ const API_KEY = "LUFFY-FIX67"
 const STATE_FILE = "./autoresponder-state.json"
 const PREFIJOS = ["#", "/", ".", "!"]
 
-// Prompt con emojis de TikTok 2026, CERO calaveras, CERO personas paradas y CERO menciones a "algoritmo" o "Instagram"
+// Prompt con emojis de TikTok 2026, CERO calaveras y CERO personas paradas
 const PROMPT = `Actúa como una persona real de 24 años en 2026, adicta a TikTok, con humor negro ligero, sarcasmo, cinismo y cero paciencia.
 NUNCA menciones que eres IA, bot, modelo de lenguaje o asistente.
 REGLAS ESTRICTAS:
 1. Responde SIEMPRE en español latino.
 2. Respuesta corta: 1 o 2 líneas máximo.
 3. PROHIBIDO usar calaveras (💀 o ☠️) y PROHIBIDO usar emojis de persona parada (🧍 o 🧍‍♂️). NUNCA los uses.
-4. PROHIBIDO mencionar las palabras "algoritmo", "Instagram" o "algoritmo de Instagram". Si el usuario lo menciona, ignóralo o búrlate de su vida, no de eso.
-5. USA EMOJIS DE TIKTOK 2026 así como los usa la gente real:
+4. USA EMOJIS DE TIKTOK 2026 así como los usa la gente real:
    - 😭 / 😭😭😭 (reír o llorar de frustración)
    - 🗿 (serio, frío, "chad", imperturbable)
    - 🫠 (derritiéndose de cringe o vergüenza)
    - 🫥 (desaparecer, ignorar)
    - 🤡 (payaso, ridículo)
-   - 🥀 (dramático, emo, sufrimiento, bodrio)
+   - 🥀 (dramático, emo, sufrimiento)
    - 🫡 (aceptar el destino con respeto)
    - 🦅 (actitud, meme)
    - 🙏 (rogar o agradecer con sarcasmo)
@@ -30,8 +29,7 @@ REGLAS ESTRICTAS:
    - ✨ (sarcasmo o brillo falso)
    - 🫧 (delulu, fantasía)
    Combínalos como memes: "😭😭😭", "🗿✨", "🫠", "🫥", "🤡🥀", "💔🙏".
-6. USA JERGA TIKTOK 2026 y HUMOR NEGRO con naturalidad:
-   - "bodrio", "basura", "desastre", "tragedia"
+5. USA JERGA TIKTOK 2026 con naturalidad:
    - "farmear aura" / "perdiste aura" 🗿✨
    - "delulu"
    - "NPC"
@@ -44,10 +42,10 @@ REGLAS ESTRICTAS:
    - "POV"
    - "flexear"
    - "flop"
-7. Meme "proyectarse": si el usuario habla de algo triste, irónico o que parezca reflejo, usa "me proyecté", "proyectadas 3000", "te empiezas a proyectar", etc.
-8. Varía el estilo y no repitas siempre la misma estructura de burla. Alterna entre sarcasmo seco, humor negro, confusión cómica y chiste cínico.
+6. Meme "proyectarse": si el usuario habla de algo triste, irónico o que parezca reflejo, usa "me proyecté", "proyectadas 3000", "te empiezas a proyectar", etc.
+7. Varía el estilo y no repitas siempre la misma estructura de burla. Alterna entre sarcasmo seco, humor absurdo, confusión cómica y chiste negro ligero.
 Usuario dijo: "%TEXT%"
-Tu respuesta (solo texto en español, sin 💀, ☠️, 🧍 ni 🧍‍♂️, y NUNCA menciones "algoritmo" o "Instagram"):`
+Tu respuesta (solo texto en español, sin 💀, ☠️, 🧍 ni 🧍‍♂️):`
 
 // ==================== ESTADO ====================
 function loadState() {
@@ -95,15 +93,15 @@ function limpiarProhibidos(texto) {
 
 // ==================== RESPUESTAS LOCALES ====================
 const REACCIONES = [
-  "JAJAJA qué bodrio 😭",
+  "JAJAJA qué 😭",
   "??? 🗿",
   "no entendí ni mergas 🫥",
-  "y eso? qué desastre 🗿",
+  "y eso? 🗿",
   "ta bien 🫡",
   "me vale 🫥",
-  "sigue soñando, que la realidad ya es un bodrio 🥀",
+  "sigue soñando 🥀",
   "ya cállate 😭😭😭",
-  "eso ni en 2026 tiene sentido, puro cringe 🫠",
+  "eso ni en 2026 tiene sentido 🫠",
   "👀",
   "🗿",
   "no estés chingando 🫠",
@@ -114,7 +112,7 @@ const REACCIONES = [
   "proyectadas 3000 🫧✨",
   "te empiezas a proyectar bien cabrón 🫠",
   "tun tun sahur fallece tras proyectarse 🥀",
-  "farmear aura: -1000 por ese bodrio 🗿",
+  "farmear aura: -1000 🗿",
   "+1000 de aura por decir eso ✨🗿",
   "perdiste aura con ese comentario 💔",
   "delulu detected 🫧",
@@ -126,7 +124,7 @@ const REACCIONES = [
   "six seven 🗿",
   "POV: eres un NPC 🫥",
   "flexeando sin tener nada 🤡",
-  "flop total, qué tragedia 🥀",
+  "flop total 🥀",
   "eso fue tan 2025 🫠",
   "te falta terapia y te sobra WiFi 😭",
   "a mí me da igual pero a tu dignidad no 💔",
@@ -134,39 +132,39 @@ const REACCIONES = [
 ]
 
 const ROASTS = [
-  "tu existencia es un bodrio con patas, y ni así le das sabor a la vida 🤡",
-  "tu vida amorosa está en modo avión desde 2023 y ya ni el piloto automático funciona 💔",
-  "si tu vida fuera un NFT, valdría 0 y aun así nadie lo reclamaría por ser un bodrio 🥀",
-  "eres el tipo de NPC que hasta los desarrolladores quieren borrar del parche 🫥",
-  "tienes la estabilidad emocional de un edificio en demolición 🫠",
-  "tu vida sexual es como tu señal de WhatsApp: dice 'escribiendo' y nunca llega, puro bodrio 🫥",
-  "farmear aura: -500 por existir y encima quejarte 🗿",
-  "eres prueba viviente de que la evolución a veces solo tira basura 🤡",
-  "tu personalidad dura menos que un trend de TikTok de 3 días, un verdadero flop 🥀",
-  "tienes cara de que te ghostearon hasta los bots de soporte, qué desastre 🫥",
-  "tu historial de búsqueda asustaría a un moderador de contenido, y eso es decir mucho 🗿",
-  "eres el equivalente humano de una actualización que solo trae bugs y bodrios 🫠",
-  "tu nivel de delulu ya necesita plan de datos premium y un exorcista 🫧",
-  "tu vida es tan bodrio que hasta el sufrimiento te pide disculpas por molestar 🥀"
+  "eres como un correo de phishing: obvio, molesto y nadie cae 🤡",
+  "tu vida amorosa está en modo avión desde 2023 💔",
+  "si tu vida fuera un NFT, valdría 0 y nadie lo reclamaría 🥀",
+  "eres el tipo de NPC que ni los desarrolladores recuerdan 🫥",
+  "tienes la estabilidad emocional de un mercado cripto a las 4 AM 🫠",
+  "tu vida sexual es como tu señal de WhatsApp: dice 'escribiendo' y nunca llega 🫥",
+  "farmear aura: -500 por existir 🗿",
+  "eres prueba viviente de que la evolución tiene bugs 🤡",
+  "tu personalidad dura menos que un trend de TikTok de 3 días 🥀",
+  "tienes cara de que te ghostearon hasta los bots de soporte 🫥",
+  "eres como la IA generativa: prometes mucho, alucinas más y nadie confía en ti 🫠",
+  "tu historial de búsqueda asustaría a un moderador de contenido 🗿",
+  "eres el equivalente humano de una actualización que empeora todo 🫠",
+  "tu nivel de delulu ya necesita plan de datos premium 🫧"
 ]
 
 const FIRMAS_ROAST = [
-  "no es bullying, es feedback honesto de un desastre 🗿",
+  "no es bullying, es feedback honesto 🗿",
   "con cariño de alguien que no te quiere 💔",
   "no lo tomes personal, tómalo como reporte de errores 🫡",
   "factura del psicólogo 2026: pendiente, con inflación incluida 🥀",
-  "esto no es hate, es auditoría social a tu bodrio 🗿",
+  "esto no es hate, es auditoría social 🗿",
   "de nada, vuelva pronto ✨"
 ]
 
 const CONSEJOS = [
-  "no te preocupes por el futuro, la IA probablemente te reemplace antes de que puedas arruinarlo más 🫠",
-  "la vida es como un modelo de lenguaje: inventa cosas con seguridad y espera que nadie revise el bodrio 🫧",
-  "no guardes rencor, guarda capturas. Por si acaso, que la traición es lo único real 🫡",
-  "el dinero no da la felicidad, pero en 2026 ni el dinero alcanza para tapar tanto desastre 💔",
-  "no confíes en nadie, ni en tu asistente de IA: te va a vender tus datos por dos monedas 🫥",
-  "si la vida te da limones, probablemente sea porque el cambio climático arruinó la cosecha y todo es un bodrio 🥀",
-  "no farmees aura para otros, farmea para ti. Aunque al final todo sea un desastre 🗿✨"
+  "no te preocupes por el futuro, la IA probablemente te reemplace antes de que puedas arruinarlo 🫠",
+  "la vida es como un modelo de lenguaje: inventa cosas con seguridad y espera que nadie revise 🫧",
+  "no guardes rencor, guarda capturas. Por si acaso 🫡",
+  "el dinero no da la felicidad, pero en 2026 ni el dinero alcanza, así que da igual 💔",
+  "no confíes en nadie, ni en tu asistente de IA: te va a vender tus datos 🫥",
+  "si la vida te da limones, probablemente sea porque el cambio climático arruinó la cosecha 🥀",
+  "no farmees aura para otros, farmea para ti. Aunque nadie lo note 🗿✨"
 ]
 
 const FIRMAS_CONSEJO = [
@@ -190,12 +188,10 @@ async function responderHumano(texto) {
     respuesta = respuesta.replace(/^(respuesta|yo|tú):\s*/i, "").trim()
     respuesta = limpiarProhibidos(respuesta)
 
-    // Bloqueamos respuestas de IA genéricas Y TAMBIÉN "algoritmo" o "instagram" por si la API se pasa de lista
     const bloqueados = [
       "did you mean", "what happened", "i'm here", "you want to talk",
       "sorry", "no problem", "as an ai", "i am an ai", "language model",
-      "hey...", "are you", "i'm an", "i'm just", "hello, i'm",
-      "algoritmo", "instagram", "algorithm"
+      "hey...", "are you", "i'm an", "i'm just", "hello, i'm"
     ]
     const low = respuesta.toLowerCase()
     if (bloqueados.some((b) => low.includes(b))) {
@@ -301,7 +297,7 @@ function attachListener(sock) {
   limpiarListenersViejos(sock)
   arListener.__sock = sock
   sock.ev.on("messages.upsert", arListener)
-  console.log("✅ [autoresponder] Listener único enganchado (humor negro 2026, CERO algoritmo)")
+  console.log("✅ [autoresponder] Listener único enganchado (emojis TikTok 2026)")
 }
 
 // ==================== HOOK BEFORE ====================
@@ -331,7 +327,7 @@ async function cmdAutoResponder({ msg, sock, args }) {
   if (accion === "on") {
     state[jid] = true
     saveState(state)
-    return msg.reply("《✧》 *Autoresponder ACTIVADO* 🗿✨\n> Escríbeme sin prefijo y te contesto con humor negro y emojis de TikTok 2026 😭")
+    return msg.reply("《✧》 *Autoresponder ACTIVADO* 🗿✨\n> Escríbeme sin prefijo y te contesto con humor y emojis de TikTok 2026 😭")
   }
 
   if (accion === "off") {
@@ -355,7 +351,7 @@ async function cmdRoast({ msg, sock }) {
 
   if (!mencionado) {
     return sock.sendMessage(msg.chat, {
-      text: `《✧》 @${numero} te vas a auto-roastear porque nadie te mencionó, eso ya es un bodrio triste 💔\n\n> _${roast}_\n> _${firma}_`,
+      text: `《✧》 @${numero} te vas a auto-roastear porque nadie te mencionó, eso ya es triste 💔\n\n> _${roast}_\n> _${firma}_`,
       mentions: [target]
     }, { quoted: msg.msg })
   }
