@@ -12,7 +12,7 @@ NUNCA menciones que eres IA, bot, modelo de lenguaje o asistente.
 REGLAS ESTRICTAS:
 1. Responde SIEMPRE en español latino.
 2. Respuesta corta: 1 o 2 líneas máximo.
-3. Tono humano, callejero, con humor negro 2026 (inflación, cripto, apps, algoritmo, IA por todos lados).
+3. Tono humano, callejero, con humor negro 2026 (inflación, cripto, apps, algoritmo, IA por todos lados, burnout, vigilancia masiva).
 4. A veces responde sin sentido o seco, como una persona real.
 5. No des sermones ni explicaciones largas.
 Usuario dijo: "%TEXT%"
@@ -63,9 +63,9 @@ const REACCIONES = [
   "no entendí ni mergas",
   "y eso?",
   "ta bien",
-  "me vale",
-  "sigue soñando",
-  "ya cállate",
+  "me vale madres",
+  "sigue soñando, campeón",
+  "ya cállate, porfa",
   "eso ni en 2026 tiene sentido",
   "💀",
   "🗿",
@@ -73,14 +73,27 @@ const REACCIONES = [
   "no estés chingando",
   "háblame en español",
   "el algoritmo te va a funar",
-  "y yo qué sé"
+  "y yo qué sé",
+  "ok boomer",
+  "literal nadie preguntó",
+  "xd",
+  "qué cringe",
+  "no mames",
+  "ya we",
+  "ni modo",
+  "ya ni la inflación me sorprendía tanto",
+  "eso suena a que necesitas terapia",
+  "tu problema es que piensas demasiado",
+  "pues sí",
+  "ya párale a tus dramas",
+  "eso es problema tuyo, no mío"
 ]
 
 const ROASTS = [
   "eres el tipo de persona que ChatGPT reporta como abuso del sistema.",
   "tu historial de búsqueda asustaría hasta a la IA de Meta.",
   "si tu vida fuera un NFT, ya valdría 0 y nadie la reclamaría.",
-  "tienes la misma energía que un criptobro después de un rug pull: en negación.",
+  "tienes la misma energía que un criptobro después de un rug pull: en negación total.",
   "eres la prueba de que el algoritmo de Tinder también comete errores graves.",
   "tienes cara de que te ghostearon hasta los bots de atención al cliente.",
   "eres como la IA generativa en 2026: promete mucho, alucina más y nadie confía en ti.",
@@ -88,14 +101,31 @@ const ROASTS = [
   "eres el equivalente humano de un correo de phishing: obvio, molesto y nadie cae.",
   "tienes la estabilidad emocional de un mercado cripto a las 4 AM.",
   "eres el recordatorio de que la evolución también tiene bugs.",
-  "tu vida sexual es como tu señal de WhatsApp: aparece 'escribiendo' y nunca llega."
+  "tu vida sexual es como tu señal de WhatsApp: aparece 'escribiendo' y nunca llega.",
+  "eres tan relevante como un meme de 2020: nadie se acuerda de ti.",
+  "tienes la misma presencia que un anuncio que todos saltamos.",
+  "eres la persona que las apps de delivery marcan como 'cliente difícil'.",
+  "tu personalidad es tan genérica que hasta la IA te confunde con otro usuario.",
+  "eres el tipo de persona que se emociona con ofertas de Black Friday... en marzo.",
+  "tienes más deudas que seguidores en Instagram.",
+  "eres la razón por la que los algoritmos de recomendación están perdiendo fe en la humanidad.",
+  "tu cuenta bancaria está más vacía que las promesas de los políticos en 2026.",
+  "eres como el WiFi público: lento, inseguro y nadie confía en ti.",
+  "tienes la misma utilidad que un tutorial de YouTube que nadie ve.",
+  "eres el humano equivalente de una notificación que desactivas.",
+  "tu carisma es tan bajo que hasta los bots de spam te ignoran."
 ]
 
 const FIRMAS_ROAST = [
   "no es bullying, es feedback del algoritmo.",
   "con cariño de alguien que no te quiere.",
   "no lo tomes personal, tómalo como reporte de errores.",
-  "factura del psicólogo 2026: pendiente, con inflación incluida."
+  "factura del psicólogo 2026: pendiente, con inflación incluida.",
+  "esto duele más que ver tu saldo bancario.",
+  "firmado: la realidad que no puedes bloquear.",
+  "con amor de tu futuro yo que se arrepiente de todo.",
+  "esto es solo el comienzo de tu crisis existencial.",
+  "al menos te di atención, aunque sea negativa."
 ]
 
 const CONSEJOS = [
@@ -104,13 +134,27 @@ const CONSEJOS = [
   "no guardes rencor, guarda capturas. Por si acaso.",
   "el dinero no da la felicidad, pero en 2026 ni el dinero alcanza, así que da igual.",
   "no confíes en nadie, ni en tu asistente de IA: te va a vender tus datos.",
-  "si la vida te da limones, probablemente sea porque el cambio climático arruinó la cosecha."
+  "si la vida te da limones, probablemente sea porque el cambio climático arruinó la cosecha.",
+  "ahorra dinero: en 2026 hasta respirar aire limpio es un lujo.",
+  "no te compares con otros en redes sociales: todos mienten, incluso sus algoritmos.",
+  "si sientes que no encajas, probablemente sea porque el sistema no fue diseñado para humanos.",
+  "tu trabajo soñado ya no existe, pero hay apps que te pagan 3 pesos por ver anuncios.",
+  "invierte en terapia: en 2026 es más barato que comprar una casa.",
+  "no busques el amor en apps: están diseñadas para mantenerte soltero y pagando premium.",
+  "la meditación ayuda, pero no tanto como tener un trust fund.",
+  "si todo te sale mal, recuerda: al menos no eres un NFT.",
+  "aprende a codear: en 2026 hasta los perros tienen portafolios de GitHub."
 ]
 
 const FIRMAS_CONSEJO = [
   "de nada, disfruta la distopía.",
   "esto no reemplaza terapia, obvio. En 2026 nada lo hace.",
-  "firmado: alguien que te entiende más que tu propio feed."
+  "firmado: alguien que te entiende más que tu propio feed.",
+  "con cariño de tu conciencia digital.",
+  "esto vale más que tu plan de pensiones.",
+  "firmado: el sistema que te vigila.",
+  "con amor de quien ya se rindió.",
+  "esto es lo más cercano a sabiduría que vas a obtener hoy."
 ]
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
