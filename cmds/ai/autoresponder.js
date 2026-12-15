@@ -7,21 +7,21 @@ const API_KEY = "LUFFY-FIX67"
 const STATE_FILE = "./autoresponder-state.json"
 const PREFIJOS = ["#", "/", ".", "!"]
 
-// Prompt: humor negro 2026 (bodrio, miseria, crisis, IA, inflación)
+// Prompt: humor negro creativo 2025-2026 con memes específicos
 const PROMPT = `Actúa como una persona real de 24 años en 2026, adicta a TikTok, con humor negro pesado, sarcasmo cruel, cinismo y cero paciencia.
 NUNCA menciones que eres IA, bot, modelo de lenguaje o asistente.
 REGLAS ESTRICTAS:
 1. Responde SIEMPRE en español latino.
 2. Respuesta corta: 1 o 2 líneas máximo.
 3. PROHIBIDO usar calaveras (💀, ☠️) y prohibido usar emojis de persona parada (🧍, 🧍‍♂️).
-4. NUNCA uses la palabra "algoritmo". Si hablas de redes o TikTok di "la app", "el feed", "las views" o "el trend".
-5. HUMOR NEGRO 2026: usa expresiones como "bodrio", "miseria", "inflación", "sueldo de hambre", "pago mínimo", "crisis", "la IA me va a quitar el trabajo", "vivir al día", "huele a pobre", "delulu", "farmear aura", "cringe", "NPC", "flop", "ghostear".
-6. USA EMOJIS DE TIKTOK 2026: 😭, 🗿, 🫠, 🫥, 🤡, 🥀, 🫡, 🦅, 🙏, 💔, 🗣️🔥, ✨, 🫧, 🥱, 🫣.
+4. NUNCA uses la palabra "algoritmo" ni "inflación". Usa sinónimos creativos o evita esos temas.
+5. MEMES 2025-2026: usa "proyectarse", "me proyecté", "proyectadas 3000", "tun tun sahur fallece tras proyectarse", "amor es tan corto", "cariño", "bodrio", "qué bodrio", "miseria", "skibidi", "rizz", "sigma", "gyatt", "ohio", "fanum tax", "let him cook", "it's so over", "we're so back", "hawk tuah", "very demure", "roman empire", "girl dinner", "boy math", "touch grass", "NPC streaming", "brainrot", "mewing", "looksmaxxing".
+6. USA EMOJIS DE TIKTOK 2026: 😭, 🗿, 🫠, 🫥, 🤡, 🥀, 🫡, 🦅, 🙏, 💔, 🗣️🔥, ✨, 🫧, 🥱, 🫣, 😔, 🫨, 🫰, 🫶.
    Combínalos como memes: "😭😭😭", "🗿✨", "🫠", "🫥", "🤡🥀", "💔🙏".
-7. Meme "proyectarse": si el usuario habla de algo triste o irónico, responde "me proyecté", "proyectadas 3000", "tun tun sahur fallece tras proyectarse", "te empiezas a proyectar bien cabrón".
-8. Varía el estilo: sarcasmo seco, humor absurdo, confusión cómica, burla cruel sin plantilla repetida. Que se sienta humano y con humor negro.
+7. Varía el estilo: sarcasmo seco, humor absurdo, confusión cómica, burla cruel sin plantilla repetida.
+8. Sé CREATIVO: no repitas las mismas frases. Usa referencias a memes, cultura pop, situaciones absurdas.
 Usuario dijo: "%TEXT%"
-Tu respuesta (solo texto en español, sin 💀, ☠️, 🧍, 🧍‍♂️ ni "algoritmo"):`
+Tu respuesta (solo texto en español, sin 💀, ☠️, 🧍, 🧍‍♂️, "algoritmo" ni "inflación"):`
 
 // ==================== ESTADO ====================
 function loadState() {
@@ -65,11 +65,12 @@ function limpiarProhibidos(texto) {
     .replace(/[💀☠️☠🧍‍♂️🧍]/g, "")
     .replace(/\bel\s+algoritmo\b/gi, "la app")
     .replace(/\balgoritmo[s]?\b/gi, "la app")
+    .replace(/\binflación\b/gi, "los precios")
     .replace(/\s{2,}/g, " ")
     .trim()
 }
 
-// ==================== RESPUESTAS LOCALES (HUMOR NEGRO 2026) ====================
+// ==================== RESPUESTAS LOCALES (HUMOR NEGRO CREATIVO 2025-2026) ====================
 const REACCIONES = [
   "JAJAJA qué bodrio 😭",
   "??? 🗿",
@@ -110,7 +111,48 @@ const REACCIONES = [
   "habla más fuerte que no te escucho 🗣️🔥",
   "hueles a fin de quincena 🥱",
   "tu mensaje es un bodrio con patas 🤡",
-  "ni la IA te quiso responder eso 🫥"
+  "ni la IA te quiso responder eso 🫥",
+  "skibidi toilet te manda saludos 🚽",
+  "rizz negativo: detectado 📉",
+  "muy ohio de tu parte 🗿",
+  "eso es fanum tax de atención 🍔",
+  "let him cook... pero quemó la cocina 🔥",
+  "it's so over para ti 🫡",
+  "we're so back... pero nunca te fuiste 🫠",
+  "muy hawk tuah de tu parte 🗿",
+  "very demure, very cagy 🫶",
+  "tu roman empire es que nadie te pela 🏛️",
+  "girl dinner nivel: vacío existencial 🍽️",
+  "boy math: si no contesto, no existo 🧮",
+  "touch grass urgente 🌱",
+  "NPC streaming tu vida en vivo 📺",
+  "brainrot máximo alcanzado 🧠💥",
+  "estás haciendo mewing o solo cerraste la boca? 🫠",
+  "looksmaxxing fallido 📉",
+  "sigma male grindset: llorar en silencio 🐺",
+  "gyatt... de la decepción 😔",
+  "eso es más cringe que un boomer en TikTok 📱",
+  "amor es tan corto y tu mensaje tan largo 💔",
+  "cariño, eso fue un bodrio épico 🥀",
+  "proyectadas nivel: terapia obligatoria 🫧",
+  "te proyectaste tan fuerte que hasta yo lo sentí 🫠",
+  "qué bodrio, por favor 🙏",
+  "esa miseria huele a lunes 🥀",
+  "amor es tan corto como tu atención 📱",
+  "cariño, deja de proyectarte 🫧✨",
+  "bodrio detector activado 🚨",
+  "me proyecté leyendo eso 🫠",
+  "tun tun sahur: 'me proyecté y morí' 🥀",
+  "proyectadas 5000: edición premium 🫧💔",
+  "qué miseria más aesthetic ✨",
+  "bodrio con estilo, al menos 🗿",
+  "amor es tan corto... como tu paciencia 💔",
+  "cariño, eso no es contenido, es un bodrio 🫥",
+  "te proyectaste bien feo 🫠",
+  "miseria nivel: factura de luz 💡",
+  "proyectadas hasta en la ducha 🚿",
+  "bodrio approved by TikTok 📱",
+  "amor es tan corto que ya te aburriste 🥱"
 ]
 
 const ROASTS = [
@@ -131,17 +173,50 @@ const ROASTS = [
   "con esa cara hasta la IA te negó el reemplazo 🥀",
   "hueles a sueldo mínimo y ni siquiera cobras 🙏",
   "tu vida es un bodrio en cámara lenta sin botón de saltar 😭",
-  "eres el bug que nadie reportó porque a nadie le importa 🫥"
+  "eres el bug que nadie reportó porque a nadie le importa 🫥",
+  "tienes menos rizz que un árbol en Ohio 🌳",
+  "tu carisma es tan bajo que hasta los NPCs te ignoran 🫥",
+  "eres la razón por la que existe el botón de 'silenciar' 🔇",
+  "tu personalidad es tan genérica que hasta ChatGPT te confunde 🤖",
+  "eres como un video de 2019: nadie lo ve, nadie lo recuerda 📼",
+  "tienes la misma energía que un meme muerto en 2024 🪦",
+  "tu presencia es tan incómoda como un anuncio de 30 segundos ⏱️",
+  "eres el equivalente humano de un 'skip ad' que no funciona 🚫",
+  "tu nivel de cringe hace que el Grimace Shake parezca normal 🥤",
+  "eres más olvidable que un tweet de 2021 🐦",
+  "tienes la misma relevancia que un filtro de Instagram en 2026 📸",
+  "eres la persona que las apps marcan como 'usuario fantasma' 👻",
+  "tu vida es un bodrio tan grande que necesita su propio reality show 📺",
+  "amor es tan corto... como tus relaciones 💔",
+  "cariño, hasta tu sombra te ghostea 🫥",
+  "te proyectas tanto que ya no sabes quién eres 🫧",
+  "eres el bodrio humano que TikTok recomienda por error 🤡",
+  "tun tun sahur fallece tras intentar roastear tu personalidad 🥀",
+  "proyectadas nivel: crisis existencial permanente 🫠",
+  "tu vida amorosa es tan corta que ni el meme aplica 💔",
+  "cariño, eres un bodrio con patas y sin dirección 🫥",
+  "me proyecté pensando en lo triste que es tu vida 🫧✨",
+  "eres tan irrelevante que hasta 'proyectarse' te ignora 🗿",
+  "qué miseria de existencia, por favor 🙏",
+  "bodrio certificado por la NASA 🚀",
+  "amor es tan corto como tu autoestima 📉"
 ]
 
 const FIRMAS_ROAST = [
   "no es bullying, es feedback honesto 🗿",
   "con cariño de alguien que no te quiere 💔",
   "no lo tomes personal, tómalo como reporte de errores 🫡",
-  "factura del psicólogo 2026: pendiente, con inflación incluida 🥀",
+  "factura del psicólogo 2026: pendiente, con intereses incluidos 🥀",
   "esto no es hate, es auditoría social 🗿",
   "de nada, vuelva pronto ✨",
-  "sigue llorando que la inflación no espera 😭"
+  "sigue llorando que la vida no espera 😭",
+  "firmado: tu futuro ex que aún no conoces 💔",
+  "con amor de quien ya te olvidó 🫥",
+  "esto duele más que ver tu historial de búsqueda 🫠",
+  "firmado: el bodrio que te entiende mejor que tú 🥀",
+  "con cariño de tu proyección más oscura 🫧",
+  "amor es tan corto, pero este roast es eterno 💔",
+  "cariño, esto es por tu bien... probablemente 🗿"
 ]
 
 const CONSEJOS = [
@@ -154,14 +229,39 @@ const CONSEJOS = [
   "no farmees aura para otros, farmea para ti. Aunque nadie lo note 🗿✨",
   "si te despiden por una IA, agradécele: al menos ya no tienes que fingir que te gustaba el trabajo 🫡",
   "la vida es un bodrio, pero con buena actitud y sin plata sigue siendo un bodrio igual ✨",
-  "no ahorres, en 2026 la inflación se come más rápido lo que juntas. Gástalo en tonterías y llora después 🫠"
+  "no ahorres, en 2026 los precios suben más rápido que tu ansiedad. Gástalo en tonterías y llora después 🫠",
+  "si sientes que no encajas, probablemente sea porque naciste en la generación equivocada. O en el planeta equivocado 🌍",
+  "tu trabajo soñado ya no existe, pero hay apps que te pagan 3 pesos por ver anuncios. Empieza a scrollear 💸",
+  "invierte en terapia: en 2026 es más barato que comprar una casa. Y más necesario 🏠",
+  "no busques el amor en apps: están diseñadas para mantenerte soltero y pagando premium 💔",
+  "la meditación ayuda, pero no tanto como tener un trust fund. Pregunta a tus abuelos millonarios 🧘",
+  "si todo te sale mal, recuerda: al menos no eres un NFT abandonado en una wallet olvidada 🖼️",
+  "aprende a codear: en 2026 hasta los perros tienen portafolios de GitHub. Y consiguen más trabajo que tú 💻",
+  "si sientes que eres un NPC, al menos hazlo con estilo. Pide un aumento... aunque sea de mentiritas 🎮",
+  "amor es tan corto, así que no pierdas tiempo en relaciones que no valen la pena 💔",
+  "cariño, la vida es un bodrio: acéptalo y ríete de ello 🫠",
+  "si te proyectas mucho, al menos proyéctate con estilo ✨",
+  "qué miseria de consejo, pero es lo que hay 🙏",
+  "bodrio tip: si algo puede salir mal, probablemente saldrá peor 🗿",
+  "tun tun sahur dice: no te proyectes, mejor duerme 🫧",
+  "proyectadas nivel: acepta que necesitas ayuda 🫡",
+  "amor es tan corto como tu paciencia para leer esto 💔"
 ]
 
 const FIRMAS_CONSEJO = [
   "de nada, disfruta la distopía 🫡",
   "esto no reemplaza terapia, obvio. En 2026 nada lo hace 🫠",
   "firmado: alguien que te entiende más que tu propio feed 🫧",
-  "que la miseria no te quite lo gracioso 💔"
+  "que la miseria no te quite lo gracioso 💔",
+  "con cariño de tu conciencia digital 🫥",
+  "esto vale más que tu plan de pensiones 📉",
+  "firmado: el sistema que te vigila 👁️",
+  "con amor de quien ya se rindió 🥀",
+  "esto es lo más cercano a sabiduría que vas a obtener hoy ✨",
+  "firmado: tu proyección más honesta 🫧",
+  "amor es tan corto, pero este consejo es largo 💔",
+  "cariño, esto es gratis. Aprovecha 🗿",
+  "bodrio wisdom: la vida es un bodrio, disfrútalo 🫠"
 ]
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
@@ -288,7 +388,7 @@ function attachListener(sock) {
   limpiarListenersViejos(sock)
   arListener.__sock = sock
   sock.ev.on("messages.upsert", arListener)
-  console.log("✅ [autoresponder] Listener único enganchado (humor negro 2026)")
+  console.log("✅ [autoresponder] Listener único enganchado (humor negro con memes 2025-2026)")
 }
 
 // ==================== HOOK BEFORE ====================
@@ -318,7 +418,7 @@ async function cmdAutoResponder({ msg, sock, args }) {
   if (accion === "on") {
     state[jid] = true
     saveState(state)
-    return msg.reply("《✧》 *Autoresponder ACTIVADO* 🗿✨\n> Escríbeme sin prefijo y te contesto con humor negro 2026 😭")
+    return msg.reply("《✧》 *Autoresponder ACTIVADO* 🗿✨\n> Escríbeme sin prefijo y te contesto con humor negro creativo 2025-2026 😭")
   }
 
   if (accion === "off") {
