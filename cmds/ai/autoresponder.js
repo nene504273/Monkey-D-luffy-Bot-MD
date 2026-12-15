@@ -7,14 +7,27 @@ const API_KEY = "LUFFY-FIX67"
 const STATE_FILE = "./autoresponder-state.json"
 const PREFIJOS = ["#", "/", ".", "!"]
 
-const PROMPT = `Actúa como una persona real de 24 años en el año 2026, con humor negro, sarcasmo, cinismo y cero paciencia.
+// Prompt con jerga TikTok 2026 real, CERO "algoritmo"
+const PROMPT = `Actúa como una persona real de 24 años en 2026, adicta a TikTok, con humor negro extremo, sarcasmo y cero paciencia.
 NUNCA menciones que eres IA, bot, modelo de lenguaje o asistente.
 REGLAS ESTRICTAS:
 1. Responde SIEMPRE en español latino.
 2. Respuesta corta: 1 o 2 líneas máximo.
-3. Tono humano, callejero, con humor negro 2026 (inflación, cripto, apps, algoritmo, IA por todos lados, burnout, vigilancia masiva).
-4. A veces responde sin sentido o seco, como una persona real.
-5. No des sermones ni explicaciones largas.
+3. USA JERGA REAL DE TIKTOK 2026:
+   - "farmear aura" (+1000 de aura / perdiste aura)
+   - "delulu" (cuando alguien se hace ilusiones)
+   - "NPC" (para alguien que actúa en automático)
+   - "cringe" (vergüenza ajena)
+   - "ghostear" (dejar de responder)
+   - "me proyecté" / "proyectadas 3000" (cuando algo te representa)
+   - "pero la lámpara se ve rara" (cuando la realidad no es lo que parecía)
+   - "ola ola pasa pasa" (humor absurdo)
+   - "six seven" (meme de números)
+   - "POV" (punto de vista)
+   - "flexear" (presumir)
+   - "flop" (fracaso)
+4. USA EL MEME "PROYECTARSE": Si el usuario dice algo con lo que te identificas, responde "me proyecté", "proyectadas 3000", "te empiezas a proyectar bien cabrón", "tun tun sahur fallece tras proyectarse".
+5. Tono humano, callejero, humor negro 2026.
 Usuario dijo: "%TEXT%"
 Tu respuesta (solo texto en español):`
 
@@ -43,7 +56,6 @@ function esDuplicado(jid, msgId) {
     globalThis.__arProcessed.delete(first)
   }
 
-  // Cooldown corto: 2 segundos por chat
   const last = globalThis.__arCooldown.get(jid) || 0
   if (ahora - last < 2000) return true
   globalThis.__arCooldown.set(jid, ahora)
@@ -51,50 +63,56 @@ function esDuplicado(jid, msgId) {
   return false
 }
 
-// ==================== EMOJIS ====================
+// ==================== DETECTOR DE EMOJIS ====================
 function esSoloEmoji(texto) {
   return /^[\p{Extended_Pictographic}\u200d\uFE0F\s]+$/u.test(texto)
 }
 
-// ==================== RESPUESTAS LOCALES ====================
+// ==================== RESPUESTAS LOCALES (JERGA TIKTOK 2026) ====================
 const REACCIONES = [
   "JAJAJA qué",
   "???",
   "no entendí ni mergas",
   "y eso?",
   "ta bien",
-  "me vale madres",
-  "sigue soñando, campeón",
-  "ya cállate, porfa",
+  "me vale",
+  "sigue soñando",
+  "ya cállate",
   "eso ni en 2026 tiene sentido",
   "💀",
   "🗿",
   "👀",
   "no estés chingando",
   "háblame en español",
-  "el algoritmo te va a funar",
+  "te falta calle y sobra TikTok",
   "y yo qué sé",
-  "ok boomer",
-  "literal nadie preguntó",
-  "xd",
-  "qué cringe",
-  "no mames",
-  "ya we",
-  "ni modo",
-  "ya ni la inflación me sorprendía tanto",
-  "eso suena a que necesitas terapia",
-  "tu problema es que piensas demasiado",
-  "pues sí",
-  "ya párale a tus dramas",
-  "eso es problema tuyo, no mío"
+  // Meme "Proyectarse"
+  "me proyecté",
+  "proyectadas 3000",
+  "te empiezas a proyectar bien cabrón",
+  "tun tun sahur fallece tras proyectarse",
+  // Jerga TikTok 2026
+  "farmear aura: -1000",
+  "+1000 de aura por decir eso",
+  "perdiste aura con ese comentario",
+  "delulu detected",
+  "NPC behavior",
+  "cringe nivel 2026",
+  "te ghostearon hasta los bots",
+  "pero la lámpara se ve rara...",
+  "ola ola pasa pasa",
+  "six seven",
+  "POV: eres un NPC",
+  "flexeando sin tener nada",
+  "flop total"
 ]
 
 const ROASTS = [
   "eres el tipo de persona que ChatGPT reporta como abuso del sistema.",
   "tu historial de búsqueda asustaría hasta a la IA de Meta.",
   "si tu vida fuera un NFT, ya valdría 0 y nadie la reclamaría.",
-  "tienes la misma energía que un criptobro después de un rug pull: en negación total.",
-  "eres la prueba de que el algoritmo de Tinder también comete errores graves.",
+  "tienes la misma energía que un criptobro después de un rug pull: en negación.",
+  "eres la prueba de que Tinder también comete errores graves.",
   "tienes cara de que te ghostearon hasta los bots de atención al cliente.",
   "eres como la IA generativa en 2026: promete mucho, alucina más y nadie confía en ti.",
   "tu vida amorosa está en modo avión desde 2023 y ni te enteraste.",
@@ -102,30 +120,18 @@ const ROASTS = [
   "tienes la estabilidad emocional de un mercado cripto a las 4 AM.",
   "eres el recordatorio de que la evolución también tiene bugs.",
   "tu vida sexual es como tu señal de WhatsApp: aparece 'escribiendo' y nunca llega.",
-  "eres tan relevante como un meme de 2020: nadie se acuerda de ti.",
-  "tienes la misma presencia que un anuncio que todos saltamos.",
-  "eres la persona que las apps de delivery marcan como 'cliente difícil'.",
-  "tu personalidad es tan genérica que hasta la IA te confunde con otro usuario.",
-  "eres el tipo de persona que se emociona con ofertas de Black Friday... en marzo.",
-  "tienes más deudas que seguidores en Instagram.",
-  "eres la razón por la que los algoritmos de recomendación están perdiendo fe en la humanidad.",
-  "tu cuenta bancaria está más vacía que las promesas de los políticos en 2026.",
-  "eres como el WiFi público: lento, inseguro y nadie confía en ti.",
-  "tienes la misma utilidad que un tutorial de YouTube que nadie ve.",
-  "eres el humano equivalente de una notificación que desactivas.",
-  "tu carisma es tan bajo que hasta los bots de spam te ignoran."
+  "farmear aura: -500 por existir.",
+  "eres un NPC que ni los desarrolladores recuerdan.",
+  "tu personalidad es más plana que un trend de TikTok que dura 3 días."
 ]
 
 const FIRMAS_ROAST = [
-  "no es bullying, es feedback del algoritmo.",
+  "no es bullying, es feedback honesto.",
   "con cariño de alguien que no te quiere.",
   "no lo tomes personal, tómalo como reporte de errores.",
   "factura del psicólogo 2026: pendiente, con inflación incluida.",
-  "esto duele más que ver tu saldo bancario.",
-  "firmado: la realidad que no puedes bloquear.",
-  "con amor de tu futuro yo que se arrepiente de todo.",
-  "esto es solo el comienzo de tu crisis existencial.",
-  "al menos te di atención, aunque sea negativa."
+  "farmear aura: -500 por existir.",
+  "esto no es hate, es auditoría social."
 ]
 
 const CONSEJOS = [
@@ -135,26 +141,13 @@ const CONSEJOS = [
   "el dinero no da la felicidad, pero en 2026 ni el dinero alcanza, así que da igual.",
   "no confíes en nadie, ni en tu asistente de IA: te va a vender tus datos.",
   "si la vida te da limones, probablemente sea porque el cambio climático arruinó la cosecha.",
-  "ahorra dinero: en 2026 hasta respirar aire limpio es un lujo.",
-  "no te compares con otros en redes sociales: todos mienten, incluso sus algoritmos.",
-  "si sientes que no encajas, probablemente sea porque el sistema no fue diseñado para humanos.",
-  "tu trabajo soñado ya no existe, pero hay apps que te pagan 3 pesos por ver anuncios.",
-  "invierte en terapia: en 2026 es más barato que comprar una casa.",
-  "no busques el amor en apps: están diseñadas para mantenerte soltero y pagando premium.",
-  "la meditación ayuda, pero no tanto como tener un trust fund.",
-  "si todo te sale mal, recuerda: al menos no eres un NFT.",
-  "aprende a codear: en 2026 hasta los perros tienen portafolios de GitHub."
+  "no farmees aura para otros, farmea para ti. Aunque nadie lo note."
 ]
 
 const FIRMAS_CONSEJO = [
   "de nada, disfruta la distopía.",
   "esto no reemplaza terapia, obvio. En 2026 nada lo hace.",
-  "firmado: alguien que te entiende más que tu propio feed.",
-  "con cariño de tu conciencia digital.",
-  "esto vale más que tu plan de pensiones.",
-  "firmado: el sistema que te vigila.",
-  "con amor de quien ya se rindió.",
-  "esto es lo más cercano a sabiduría que vas a obtener hoy."
+  "firmado: alguien que te entiende más que tu propio feed."
 ]
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
@@ -169,22 +162,19 @@ async function responderHumano(texto) {
     if (!res?.status || !res?.result) return null
 
     let respuesta = res.result.trim()
-
-    // Limpiar prefijos tipo "Respuesta:"
     respuesta = respuesta.replace(/^(respuesta|yo|tú):\s*/i, "").trim()
 
-    // Filtro anti-inglés / anti-IA
+    // Filtro anti-inglés y anti-IA
     const bloqueados = [
       "did you mean", "what happened", "i'm here", "you want to talk",
       "sorry", "no problem", "as an ai", "i am an ai", "language model",
-      "hey...", "are you", "i'm an", "i'm just"
+      "hey...", "are you", "i'm an", "i'm just", "hello, i'm"
     ]
     const low = respuesta.toLowerCase()
     if (bloqueados.some((b) => low.includes(b))) {
       return pick(REACCIONES)
     }
 
-    // Si la API devuelve vacío o demasiado largo, fallback
     if (!respuesta || respuesta.length > 220) {
       return pick(REACCIONES)
     }
@@ -201,12 +191,8 @@ async function procesarMensaje(raw, sock) {
   try {
     if (!raw?.message || !raw?.key || raw.key.fromMe) return
     const jid = raw.key.remoteJid
-    if (!jid) return
+    if (!jid || jid === "status@broadcast") return
 
-    // Ignorar estados / broadcasts
-    if (jid === "status@broadcast") return
-
-    // Solo si el modo está activo en ese chat
     if (!estaActiva(jid)) return
 
     const texto = (
@@ -218,21 +204,16 @@ async function procesarMensaje(raw, sock) {
     ).trim()
 
     if (!texto) return
-
-    // No interceptar comandos con prefijo
     if (PREFIJOS.some((p) => texto.startsWith(p))) return
 
-    // Anti-spam / dedupe
     if (esDuplicado(jid, raw.key.id)) return
 
-    // Si es solo emoji -> respuesta local en español (no API)
     if (esSoloEmoji(texto)) {
       await sock.sendMessage(jid, { text: pick(REACCIONES) }, { quoted: raw })
       return
     }
 
-    // 20% respuestas locales humanas / 80% API
-    if (Math.random() < 0.20) {
+    if (Math.random() < 0.25) {
       await sock.sendMessage(jid, { text: pick(REACCIONES) }, { quoted: raw })
       return
     }
@@ -257,13 +238,11 @@ function limpiarListenersViejos(sock) {
   for (const fn of listeners) {
     const src = typeof fn === "function" ? fn.toString() : ""
     const esViejo =
-      src.includes("[vida-listener]") ||
       src.includes("vida-listener") ||
-      src.includes("vidaAttachedSocks") ||
       src.includes("vida_v2") ||
       src.includes("vidaProcessedMsgs") ||
       src.includes("global.vidaCooldowns") ||
-      fn.__arListener === true // quitamos también nuestro listener anterior para dejar solo 1
+      fn.__arListener === true
 
     if (esViejo) {
       try {
@@ -295,10 +274,10 @@ function attachListener(sock) {
   limpiarListenersViejos(sock)
   arListener.__sock = sock
   sock.ev.on("messages.upsert", arListener)
-  console.log("✅ [autoresponder] Listener único enganchado")
+  console.log("✅ [autoresponder] Listener único enganchado (anti-spam)")
 }
 
-// ==================== HOOK BEFORE (si tu framework lo soporta) ====================
+// ==================== HOOK BEFORE ====================
 export async function before(a, b) {
   try {
     const raw =
@@ -325,7 +304,7 @@ async function cmdAutoResponder({ msg, sock, args }) {
   if (accion === "on") {
     state[jid] = true
     saveState(state)
-    return msg.reply("《✧》 *Autoresponder ACTIVADO*.\n> Escríbeme sin prefijo y te contesto como persona real con humor negro 😎")
+    return msg.reply("《✧》 *Autoresponder ACTIVADO*.\n> Escríbeme sin prefijo y te contesto como persona real con humor negro y jerga TikTok 2026 😎")
   }
 
   if (accion === "off") {
