@@ -1,3 +1,10 @@
+/**
+ * ═══════════════════════════════════════════════════════════
+ *  AUTORESPONDER v3 — Humor Negro 2026 (enero a diciembre)
+ *  Comandos: #ar on | #ar off | #ar | #roast | #consejo
+ * ═══════════════════════════════════════════════════════════
+ */
+
 import fs from "fs"
 import fetch from "node-fetch"
 
